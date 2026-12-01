@@ -1,0 +1,155 @@
+<!doctype html>
+<html lang="de" data-lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Stellenanzeigen-Analyzer</title>
+<meta name="description" content="Analysiert deutsche Stellenanzeigen: Kenntnisse, Deutschniveau, Arbeitszeit und Profil-Match.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@500;600&family=Sora:wght@600;700&display=swap">
+<link rel="stylesheet" href="style.css">
+<style>
+  /* Project colour theme: Indigo */
+  :root { --bg:#f3f4fb; --accent:#3f4bd1; --accent-soft:#e6e8ff; --line:#d8dbf0; --accent-2:#7a5cff; }
+  @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#0e1022;--surface:#161936;--line:#272b52;--accent:#8f98ff;--accent-soft:#1f2350;--accent-2:#b49cff;color-scheme:dark; } }
+  :root[data-theme="dark"] { --bg:#0e1022;--surface:#161936;--line:#272b52;--accent:#8f98ff;--accent-soft:#1f2350;--accent-2:#b49cff;color-scheme:dark; }
+  .band { background: linear-gradient(120deg, var(--accent-soft), var(--bg) 70%); border-bottom: 1px solid var(--line); }
+  .band .wrap { padding-block: 36px 28px; display: grid; gap: 10px; }
+  .band h1 { background: linear-gradient(90deg, var(--accent), var(--accent-2)); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .band .label { color: var(--accent); }
+
+  main { display: grid; gap: 24px; padding-block: 32px; }
+  .intro { display: grid; gap: 10px; }
+  .cols { display: grid; grid-template-columns: 1.3fr 1fr; gap: 16px; }
+  .cols > * { min-width: 0; display: grid; gap: 12px; align-content: start; }
+  #ad { min-height: 300px; }
+  #profile { min-height: 120px; }
+  .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+
+  .result { display: grid; gap: 18px; }
+  .score { display: grid; grid-template-columns: auto 1fr; gap: 20px; align-items: center; }
+  .ring { --p: 0; width: 112px; height: 112px; border-radius: 50%; display: grid; place-items: center;
+    background: conic-gradient(var(--accent) calc(var(--p) * 1%), var(--line) 0); }
+  .ring span { width: 88px; height: 88px; border-radius: 50%; background: var(--surface); display: grid; place-items: center;
+    font: 700 1.5rem var(--font-display); font-variant-numeric: tabular-nums; }
+  .facts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+  .fact { display: grid; gap: 4px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg); }
+  .fact b { font-family: var(--font-display); font-size: 1rem; }
+  .fact.ok { border-color: var(--good); }
+  .fact.hint { border-color: var(--warn); }
+  .group { display: grid; gap: 8px; }
+  .legend { font-size: 0.82rem; color: var(--muted); }
+  @media (max-width: 760px) { .cols, .score { grid-template-columns: 1fr; } .facts { grid-template-columns: 1fr 1fr; } }
+</style>
+</head>
+<body>
+<header class="topbar">
+  <div class="wrap">
+    <a class="brand" href="https://himanisuthar-ai.github.io/">Himani <span>Suthar</span></a>
+    <div class="toolbar">
+      <div class="seg" role="group" aria-label="Sprache / Language">
+        <button type="button" data-setlang="de">DE</button>
+        <button type="button" data-setlang="en">EN</button>
+      </div>
+    </div>
+  </div>
+</header>
+
+  <section class="band"><div class="wrap">
+    <span class="label">Projekt 1 · JavaScript · Claude API</span>
+    <h1><span class="de">Stellenanzeigen-Analyzer</span><span class="en">Job Ad Analyzer</span></h1>
+    <p><span class="de">Stellenanzeige einfügen und auf „Analysieren“ klicken. Das Werkzeug findet Kenntnisse, Deutschniveau, Arbeitszeit und Erfahrung und vergleicht sie mit deinem Profil. Alles läuft lokal im Browser.</span><span class="en">Paste a job ad and click “Analyse”. The tool finds skills, German level, working hours and experience and compares them with your profile. Everything runs locally in your browser.</span></p>
+  </div></section>
+<main class="wrap">
+
+  <div class="cols">
+    <div class="panel">
+      <label class="field" for="ad"><span class="de">Stellenanzeige (Beispiel geladen)</span><span class="en">Job ad (example loaded)</span></label>
+      <textarea id="ad"></textarea>
+      <div class="row">
+        <button class="btn" id="run" type="button"><span class="de">Analysieren</span><span class="en">Analyse</span></button>
+        <button class="btn ghost" id="clear" type="button"><span class="de">Leeren</span><span class="en">Clear</span></button>
+      </div>
+    </div>
+    <div class="panel">
+      <label class="field" for="profile"><span class="de">Mein Profil (Kenntnisse, durch Komma getrennt)</span><span class="en">My profile (skills, comma-separated)</span></label>
+      <textarea id="profile"></textarea>
+      <label class="field" for="mylevel"><span class="de">Mein Deutschniveau</span><span class="en">My German level</span></label>
+      <select id="mylevel"><option>A1</option><option>A2</option><option selected>B1</option><option>B2</option><option>C1</option><option>C2</option></select>
+      <p class="note"><span class="de">Beispielprofil: Himanis Kenntnisse aus dem Lebenslauf.</span><span class="en">Example profile: Himani's skills from her CV.</span></p>
+    </div>
+  </div>
+
+  <section class="panel result" id="result" aria-live="polite"></section>
+
+  <details class="ai">
+    <summary><span class="de">KI-Modus: ausführliche Analyse mit Claude (optional)</span><span class="en">AI mode: detailed analysis with Claude (optional)</span></summary>
+    <div style="display:grid;gap:10px;margin-top:12px">
+      <p class="note"><span class="de">Benötigt einen eigenen Anthropic-API-Schlüssel. Der Schlüssel bleibt nur in diesem Browser-Tab. Der Anzeigentext wird an die Claude-API gesendet.</span><span class="en">Needs your own Anthropic API key. The key stays in this browser tab only. The ad text is sent to the Claude API.</span></p>
+      <div class="row"><input id="key" type="password" placeholder="sk-ant-…" autocomplete="off" style="flex:1;min-width:200px"><button class="btn ghost small" id="savekey" type="button"><span class="de">Speichern</span><span class="en">Save</span></button></div>
+      <button class="btn" id="airun" type="button"><span class="de">Mit KI analysieren</span><span class="en">Analyse with AI</span></button>
+      <div class="ai-out" id="aiout"></div>
+    </div>
+  </details>
+</main>
+
+<footer class="footer"><div class="wrap"><span>© 2026 Himani Suthar</span><a href="https://github.com/himanisuthar-ai/stellenanzeigen-analyzer">Code auf GitHub</a></div></footer>
+
+<script type="module">
+import { setupChrome, setupAiBox } from "./claude.js";
+import { analyse, SAMPLE_AD, DEFAULT_PROFILE } from "./analyzer.js";
+
+setupChrome();
+const $ = (id) => document.getElementById(id);
+$("ad").value = SAMPLE_AD;
+$("profile").value = DEFAULT_PROFILE;
+
+const esc = (s) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+
+function render() {
+  const r = analyse($("ad").value, $("profile").value, $("mylevel").value);
+  const box = $("result");
+  if (!r.found.length && !r.german) {
+    box.innerHTML = `<p class="note"><span class="de">Keine bekannten Begriffe gefunden. Bitte eine IT- oder Bürostellenanzeige einfügen.</span><span class="en">No known terms found. Please paste an IT or office job ad.</span></p>`;
+    return;
+  }
+  const chips = (list) => list.map((s) => `<span class="chip ${s.have ? "yes" : "no"}">${s.have ? "✓" : "○"} ${esc(s.name)}</span>`).join("");
+  const groups = Object.entries(r.byCategory).map(([cat, list]) =>
+    `<div class="group"><span class="label">${esc(cat)}</span><div class="chips">${chips(list)}</div></div>`).join("");
+  const langClass = r.germanOk === null ? "" : r.germanOk ? "ok" : "hint";
+  box.innerHTML = `
+    <div class="score">
+      <div class="ring" style="--p:${r.match}"><span>${r.match}%</span></div>
+      <div style="display:grid;gap:6px">
+        <h2><span class="de">Profil-Match</span><span class="en">Profile match</span></h2>
+        <p>${r.verdictDe ? `<span class="de">${esc(r.verdictDe)}</span><span class="en">${esc(r.verdictEn)}</span>` : ""}</p>
+        <p class="legend"><span class="de">${r.have} von ${r.found.length} gefundenen Kenntnissen passen zu deinem Profil.</span><span class="en">${r.have} of ${r.found.length} skills found match your profile.</span></p>
+      </div>
+    </div>
+    <div class="facts">
+      <div class="fact ${langClass}"><span class="label"><span class="de">Deutsch</span><span class="en">German</span></span><b>${esc(r.german || "–")}</b></div>
+      <div class="fact"><span class="label"><span class="de">Arbeitszeit</span><span class="en">Hours</span></span><b>${esc(r.hours.join(", ") || "–")}</b></div>
+      <div class="fact"><span class="label"><span class="de">Erfahrung</span><span class="en">Experience</span></span><b>${esc(r.experience || "–")}</b></div>
+      <div class="fact"><span class="label"><span class="de">Arbeitsort</span><span class="en">Workplace</span></span><b>${esc(r.workplace.join(", ") || "–")}</b></div>
+    </div>
+    ${r.juniorFriendly ? `<p class="chip yes" style="justify-self:start"><span class="de">Einsteigerfreundlich: „${esc(r.juniorFriendly)}“</span><span class="en">Beginner-friendly: “${esc(r.juniorFriendly)}”</span></p>` : ""}
+    ${groups}
+    <p class="legend"><span class="de">✓ = in deinem Profil · ○ = fehlt noch</span><span class="en">✓ = in your profile · ○ = missing</span></p>`;
+}
+
+$("run").addEventListener("click", render);
+$("clear").addEventListener("click", () => { $("ad").value = ""; $("ad").focus(); });
+$("mylevel").addEventListener("change", render);
+render();
+
+setupAiBox({
+  keyInput: $("key"), saveBtn: $("savekey"), runBtn: $("airun"), output: $("aiout"),
+  buildRequest: () => ({
+    system: "Du bist Karriereberaterin für Berufseinsteiger in Deutschland. Antworte auf Deutsch, klar und kurz, ohne Markdown-Tabellen.",
+    prompt: `Analysiere diese Stellenanzeige für eine Bewerberin mit folgendem Profil: ${$("profile").value}; Deutschniveau ${$("mylevel").value}.\n\nGib aus:\n1. Die 5 wichtigsten Aufgaben\n2. Muss-Anforderungen und Kann-Anforderungen\n3. Wie gut passt das Profil (ehrlich, 2 Sätze)\n4. 3 konkrete Tipps für das Anschreiben\n\nStellenanzeige:\n${$("ad").value}`,
+  }),
+});
+</script>
+</body>
+</html>
